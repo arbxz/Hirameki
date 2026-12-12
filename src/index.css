@@ -314,8 +314,13 @@ button.note-ctl:not(:disabled):hover {
 }
 
 .titlebar-control.danger:not(:disabled):hover {
-  background: #c42a00;
+  background: #c42b1c;
   color: #fff;
+}
+
+.titlebar-control.danger:not(:disabled):active {
+  background: rgb(196 43 28 / 0.9);
+  color: rgb(255 255 255 / 0.7);
 }
 
 /* Someone who asked their OS for less motion gets the same states, instantly. */

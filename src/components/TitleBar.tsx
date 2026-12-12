@@ -2,10 +2,17 @@ import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useBoardStore } from "../store/boardStore";
 import { useWorkspaceStore } from "../store/workspaceStore";
+import { platform } from "../lib/platform";
 
-// Custom frameless title bar (the OS one is disabled via decorations:false in
-// tauri.conf.json). The bar itself is the drag region (data-tauri-drag-region);
-// the control buttons opt out of dragging so their clicks register.
+// The window's title bar. On Windows the OS frame is off (decorations:false in
+// tauri.conf.json) and this bar draws the caption buttons. On macOS the frame
+// stays on with an overlay title bar (tauri.macos.conf.json): the system draws
+// the traffic lights over this bar's left end, so the bar leaves them room and
+// draws no buttons of its own.
+//
+// The whole bar is the drag region (data-tauri-drag-region="deep"); Tauri skips
+// buttons inside it, and handles double-click to maximize itself, the way each
+// OS does it (on mouse-up on macOS, so a moved double-click is cancelled).
 //
 // The glyphs are drawn here rather than taken from the icon set: at 10px an
 // icon-font minus, square and cross come out at three different weights and
@@ -64,6 +71,8 @@ function CloseGlyph() {
 
 export function TitleBar() {
   const [maximized, setMaximized] = useState(false);
+  // Fullscreen hides the traffic lights, so the room left for them goes too.
+  const [fullscreen, setFullscreen] = useState(false);
   // An unfocused window steps back: same layout, less ink. Matches the way
   // notes and canvas items stay calm until they're the thing being used.
   const [focused, setFocused] = useState(true);
@@ -79,10 +88,12 @@ export function TitleBar() {
     const w = appWindow();
     if (!w) return;
     const unlisten: Array<() => void> = [];
-    void w.isMaximized().then(setMaximized);
-    void w.onResized(() => {
+    const readSize = () => {
       void w.isMaximized().then(setMaximized);
-    }).then((u) => unlisten.push(u));
+      void w.isFullscreen().then(setFullscreen);
+    };
+    readSize();
+    void w.onResized(readSize).then((u) => unlisten.push(u));
     void w.onFocusChanged(({ payload }) => setFocused(payload))
       .then((u) => unlisten.push(u));
     return () => {
@@ -91,79 +102,65 @@ export function TitleBar() {
   }, []);
 
   const button =
-    "titlebar-control grid h-full w-11 place-items-center text-[var(--text-dim)] hover:text-[var(--text)]";
+    "titlebar-control grid h-full w-[46px] place-items-center text-[var(--text-dim)] hover:text-[var(--text)]";
+  const mac = platform === "mac";
 
   return (
     <div
-      data-tauri-drag-region
-      onDoubleClick={() => void appWindow()?.toggleMaximize()}
-      className={`flex h-8 shrink-0 select-none items-center justify-between border-b border-[var(--border)] bg-[var(--surface-solid)] pl-3 ${
-        focused ? "" : "opacity-60"
-      }`}
+      data-tauri-drag-region="deep"
+      className={`flex h-8 shrink-0 select-none items-center justify-between border-b border-[var(--border)] bg-[var(--surface-solid)] ${
+        mac && !fullscreen ? "pl-[90px]" : "pl-3"
+      } ${focused ? "" : "opacity-60"}`}
     >
-      <span
-        data-tauri-drag-region
-        className="ui-mono flex min-w-0 items-baseline gap-2 text-[11px] text-[var(--text-dim)]"
-      >
-        <span data-tauri-drag-region className="text-[var(--text)]">
-          Hirameki
-        </span>
+      <span className="ui-mono flex min-w-0 items-baseline gap-2 text-[11px] text-[var(--text-dim)]">
+        <span className="text-[var(--text)]">Hirameki</span>
         {workspaceName && (
           <>
-            <span data-tauri-drag-region aria-hidden="true">
-              ·
-            </span>
-            <span data-tauri-drag-region className="max-w-40 truncate">
-              {workspaceName}
-            </span>
+            <span aria-hidden="true">·</span>
+            <span className="max-w-40 truncate">{workspaceName}</span>
           </>
         )}
         {boardName && (
           <>
-            <span data-tauri-drag-region aria-hidden="true">
-              ·
-            </span>
+            <span aria-hidden="true">·</span>
             {/* The board reads brighter than the workspace holding it: both are
                 where you are, but the board is what you are looking at. */}
-            <span
-              data-tauri-drag-region
-              className="max-w-56 truncate text-[var(--text)]"
-            >
-              {boardName}
-            </span>
+            <span className="max-w-56 truncate text-[var(--text)]">{boardName}</span>
           </>
         )}
       </span>
 
-      <div className="flex h-full" onDoubleClick={(e) => e.stopPropagation()}>
-        <button
-          aria-label="Minimize"
-          title="Minimize"
-          onClick={() => void appWindow()?.minimize()}
-          className={button}
-        >
-          <Glyph kind="minimize" />
-        </button>
-        <button
-          aria-label={maximized ? "Restore" : "Maximize"}
-          title={maximized ? "Restore" : "Maximize"}
-          onClick={() => void appWindow()?.toggleMaximize()}
-          className={button}
-        >
-          <Glyph kind={maximized ? "restore" : "maximize"} />
-        </button>
-        <button
-          aria-label="Close"
-          title="Close"
-          onClick={() => void appWindow()?.close()}
-          // Red on hover is the one place the app leaves its palette: closing
-          // is the only irreversible control in the window, and every desktop
-          // signals it the same way.
-          className="titlebar-control danger grid h-full w-11 place-items-center text-[var(--text-dim)]"
-        >
-          <CloseGlyph />
-        </button>
-      </div>
+      {!mac && (
+        <div className="flex h-full">
+          <button
+            aria-label="Minimize"
+            title="Minimize"
+            onClick={() => void appWindow()?.minimize()}
+            className={button}
+          >
+            <Glyph kind="minimize" />
+          </button>
+          <button
+            aria-label={maximized ? "Restore" : "Maximize"}
+            title={maximized ? "Restore" : "Maximize"}
+            onClick={() => void appWindow()?.toggleMaximize()}
+            className={button}
+          >
+            <Glyph kind={maximized ? "restore" : "maximize"} />
+          </button>
+          <button
+            aria-label="Close"
+            title="Close"
+            onClick={() => void appWindow()?.close()}
+            // Red on hover is the one place the app leaves its palette: closing
+            // is the only irreversible control in the window, and every desktop
+            // signals it the same way.
+            className="titlebar-control danger grid h-full w-[46px] place-items-center text-[var(--text-dim)]"
+          >
+            <CloseGlyph />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
