@@ -3,6 +3,9 @@ name: Release
 # Build, sign, and publish a GitHub Release with updater artifacts whenever a
 # version tag (e.g. v0.2.0) is pushed. tauri-action also generates the
 # `latest.json` manifest the app's updater reads.
+#
+# Two builds feed one release: Windows (NSIS) and macOS (one universal binary
+# for Apple Silicon and Intel, as .dmg plus the .app.tar.gz the updater uses).
 on:
   push:
     tags:
@@ -14,7 +17,22 @@ permissions:
 
 jobs:
   release:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      # One build at a time. Each tauri-action run downloads the release's
+      # latest.json, adds its own platforms and re-uploads it, with no locking.
+      # Two runs finishing together would each drop the other's entries, and a
+      # latest.json without windows-x86_64 strands every installed Windows copy.
+      max-parallel: 1
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            # Universal (arm64 + x86_64) build. tauri-action writes it under
+            # both darwin-aarch64 and darwin-x86_64 in latest.json.
+            args: "--target universal-apple-darwin"
+    runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
 
@@ -31,6 +49,9 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          # A universal macOS binary is both architectures lipo'd together.
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Cache Rust build
         uses: swatinem/rust-cache@v2
@@ -54,6 +75,39 @@ jobs:
             echo RELEASE_NOTES_EOF
           } >> "$GITHUB_OUTPUT"
 
+      # macOS code signing. With no Apple Developer ID secrets the app is
+      # ad-hoc signed ("-"): Apple Silicon refuses to run unsigned code at all,
+      # and an ad-hoc signature is enough for that, but Gatekeeper still warns
+      # on first launch. Adding the six APPLE_* secrets (docs/releasing-updates.md)
+      # switches this to Developer ID signing plus notarization, no edit needed.
+      #
+      # Exported only when set: the Tauri CLI treats a present-but-empty
+      # APPLE_CERTIFICATE as a certificate to import, and fails on it.
+      - name: Configure macOS signing
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ]; then
+            echo "Signing with Developer ID and notarizing."
+            for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+              {
+                echo "$name<<APPLE_SECRET_EOF"
+                printf '%s\n' "${!name}"
+                echo APPLE_SECRET_EOF
+              } >> "$GITHUB_ENV"
+            done
+          else
+            echo "No Developer ID secrets: ad-hoc signing, not notarized."
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
+          fi
+
       - name: Build and publish release
         uses: tauri-apps/tauri-action@v0
         env:
@@ -69,3 +123,4 @@ jobs:
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
+          args: ${{ matrix.args }}
