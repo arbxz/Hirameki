@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/arbxz/hirameki/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/arbxz/hirameki?label=download" /></a>
-  <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows-blue" />
+  <img alt="Platform: Windows | macOS" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-blue" />
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-green" /></a>
 </p>
 
@@ -30,14 +30,18 @@ telemetry.
 
 ## Install
 
-Download the latest `Hirameki_x.y.z_x64-setup.exe` from
-[Releases](https://github.com/arbxz/hirameki/releases/latest) and run it.
-Windows only, 64-bit.
+Download from [Releases](https://github.com/arbxz/hirameki/releases/latest):
 
-Windows SmartScreen will warn that the publisher is unknown, because the
-installer is not code-signed — click **More info → Run anyway**, or check the
-file's hash against the release notes if you prefer. Updates after that are
-[signed and verified](docs/releasing-updates.md) by the app itself.
+- **Windows** (64-bit): `Hirameki_x.y.z_x64-setup.exe`, then run it. SmartScreen
+  will warn that the publisher is unknown, because the installer is not
+  code-signed — click **More info → Run anyway**.
+- **macOS** (Apple Silicon and Intel): `Hirameki_x.y.z_universal.dmg`, then drag
+  Hirameki to Applications. The app is not notarized, so the first launch is
+  blocked — open **System Settings → Privacy & Security** and click
+  **Open Anyway**.
+
+Updates after that are [signed and verified](docs/releasing-updates.md) by the
+app itself.
 
 ## Features
 
@@ -82,10 +86,10 @@ file's hash against the release notes if you prefer. Updates after that are
 Boards live in a local SQLite database and images are copied into the app's own
 folder. Nothing is uploaded anywhere.
 
-| What | Where (Windows) |
-| --- | --- |
-| Workspaces, boards, notes, settings | `%APPDATA%\com.arbxz.hirameki\inspo.db` |
-| Imported images | `%APPDATA%\com.arbxz.hirameki\images\` |
+| What | Windows | macOS |
+| --- | --- | --- |
+| Workspaces, boards, notes, settings | `%APPDATA%\com.arbxz.hirameki\inspo.db` | `~/Library/Application Support/com.arbxz.hirameki/inspo.db` |
+| Imported images | `%APPDATA%\com.arbxz.hirameki\images\` | `~/Library/Application Support/com.arbxz.hirameki/images/` |
 
 The app makes exactly two kinds of network request: downloading an image URL
 you paste, and asking GitHub whether a newer release exists. Uninstalling

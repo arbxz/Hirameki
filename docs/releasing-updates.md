@@ -157,6 +157,52 @@ git tag v0.2.0
 git push origin main --tags
 ```
 
-Actions then builds, signs, and publishes the release with the installer,
-`.sig`, and `latest.json`. Installed apps update on next launch (or via the
+Actions then builds, signs, and publishes the release with the installers,
+`.sig` files, and `latest.json`. Installed apps update on next launch (or via the
 Settings button). Watch the run under the repo's **Actions** tab.
+
+## macOS builds
+
+`release.yml` builds two jobs into the same release: `windows-latest` (NSIS)
+and `macos-latest`, which produces one **universal** binary (Apple Silicon +
+Intel) as `Hirameki_x.y.z_universal.dmg` for first installs and
+`Hirameki_universal.app.tar.gz` + `.sig` for the updater. The macOS bundle
+targets (`app`, `dmg`) come from
+[`tauri.macos.conf.json`](../src-tauri/tauri.macos.conf.json), which Tauri
+merges over `tauri.conf.json` on macOS only. tauri-action lists the universal
+build under both `darwin-aarch64` and `darwin-x86_64` in `latest.json`, next
+to `windows-x86_64`. The same updater key signs every platform.
+
+The two jobs run **one at a time** (`max-parallel: 1`). Each one downloads
+`latest.json`, adds its platforms and re-uploads it; run together, the second
+upload can drop the first job's entries, and a manifest missing
+`windows-x86_64` would stop every Windows install from updating.
+
+### Code signing and notarization
+
+With no Apple secrets set, the app is **ad-hoc signed** (`-`). That is enough
+to run on Apple Silicon and to auto-update, but the downloaded `.dmg` is not
+notarized, so Gatekeeper blocks the first launch. Users open it once via
+**System Settings → Privacy & Security → Open Anyway** (or
+`xattr -dr com.apple.quarantine /Applications/Hirameki.app`). Updates installed
+by the app itself are not quarantined and launch normally.
+
+To ship a warning-free build, enrol in the Apple Developer Program and add
+these repo secrets. The workflow switches to Developer ID signing plus
+notarization as soon as `APPLE_CERTIFICATE` is present:
+
+| Secret | Value |
+| --- | --- |
+| `APPLE_CERTIFICATE` | base64 of the exported "Developer ID Application" `.p12` (`base64 -i cert.p12`) |
+| `APPLE_CERTIFICATE_PASSWORD` | the password set when exporting the `.p12` |
+| `APPLE_SIGNING_IDENTITY` | e.g. `Developer ID Application: Your Name (TEAMID)` |
+| `APPLE_ID` | the Apple ID email |
+| `APPLE_PASSWORD` | an [app-specific password](https://account.apple.com) for that Apple ID |
+| `APPLE_TEAM_ID` | the 10-character team id |
+
+### Migrations on macOS
+
+The macOS runner checks out `src-tauri/migrations/*.sql` with CRLF too,
+because [`.gitattributes`](../.gitattributes) pins `eol=crlf` regardless of
+platform. Keep it that way: a Mac build with LF migrations would record
+different checksums from the Windows builds.
