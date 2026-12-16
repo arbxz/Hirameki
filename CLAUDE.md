@@ -197,9 +197,9 @@ The title bar differs per OS, and so does the window config that sets it up. [sr
 **Per-platform Tauri config.** [src-tauri/tauri.conf.json](src-tauri/tauri.conf.json) is the base for every platform. Tauri also loads `tauri.<platform>.conf.json` (`macos`, `windows`, `linux`, `ios`, `android`) when building for that platform and merges it over the base as an [RFC 7396 JSON Merge Patch](https://v2.tauri.app/develop/configuration-files/). Only [src-tauri/tauri.macos.conf.json](src-tauri/tauri.macos.conf.json) exists today. Two consequences:
 
 - **Arrays are replaced, not merged.** `app.windows` is an array, so the macOS file restates the *whole* window entry (title, size, `dragDropEnabled: false`, `zoomHotkeysEnabled: true`), not just the title-bar keys. A window setting added to or changed in `tauri.conf.json` must be mirrored in `tauri.macos.conf.json`, or macOS silently loses it.
-- Objects do merge, so anything outside `app.windows` (version, CSP, asset scope, bundle, updater) lives only in the base file and applies everywhere. The version bump touches `tauri.conf.json` alone.
+- Objects do merge, so anything the macOS file doesn't name (version, CSP, asset scope, updater, the rest of `bundle`) comes from the base file and applies everywhere. The version bump touches `tauri.conf.json` alone.
 
-The macOS config only affects a build made on macOS; releases are Windows-only for now (`release.yml` runs on `windows-latest`, `bundle.targets` is `["nsis"]`), so there is no macOS installer or updater entry.
+The macOS file also overrides `bundle.targets` (another array, so replaced whole): the base builds `["nsis"]` for Windows, macOS builds `["app", "dmg"]`. `release.yml` builds both, one after the other, into one release; see [docs/releasing-updates.md](docs/releasing-updates.md).
 
 Desktop-only plugins (updater + process-relaunch) are gated behind `#[cfg(desktop)]` in `lib.rs`. `checkForUpdates({ silent: true })` runs on launch ([src/lib/updater.ts](src/lib/updater.ts)); the updater endpoint and pubkey are in `tauri.conf.json`.
 

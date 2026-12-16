@@ -78,7 +78,7 @@ src-tauri/
   migrations/   numbered .sql files, applied in order on DB load
   capabilities/ which plugin APIs the window may call
   tauri.conf.json         base config, every platform
-  tauri.macos.conf.json   merged over it on macOS (native title bar)
+  tauri.macos.conf.json   merged over it on macOS (title bar, bundle targets)
 ```
 
 **Work is split by capability, not by layer.** Rust owns what the WebView
@@ -100,7 +100,8 @@ Three rules that bite if missed:
   `tauri.macos.conf.json` too. Tauri merges the platform file over the base
   as a JSON Merge Patch, which replaces arrays whole, so the macOS file's
   `app.windows` entry is the complete macOS window and anything it leaves out
-  is gone on macOS. Settings outside `app.windows` live only in the base file.
+  is gone on macOS. The same goes for `bundle.targets`, which the macOS file
+  also sets. Everything it doesn't name comes from the base file.
 
 Database columns are `snake_case`, app types are `camelCase`, and `lib/repo.ts`
 is the only place that knows both. Adding a column touches four things: the
