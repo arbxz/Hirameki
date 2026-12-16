@@ -188,7 +188,20 @@ Drop / paste / upload / image-link all funnel through [src/lib/ingest.ts](src/li
 
 ### Window shell
 
-Frameless window (`decorations: false`) with a custom [src/components/TitleBar.tsx](src/components/TitleBar.tsx) providing the window controls. Desktop-only plugins (updater + process-relaunch) are gated behind `#[cfg(desktop)]` in `lib.rs`. `checkForUpdates({ silent: true })` runs on launch ([src/lib/updater.ts](src/lib/updater.ts)); the updater endpoint and pubkey are in `tauri.conf.json`.
+The title bar differs per OS, and so does the window config that sets it up. [src/components/TitleBar.tsx](src/components/TitleBar.tsx) is always rendered (it shows the app, workspace and board names and is one `data-tauri-drag-region="deep"`), but what surrounds it is not:
+
+- **Windows**: frameless (`decorations: false` in `tauri.conf.json`). `TitleBar` draws the minimize / maximize / close buttons itself, sized like Windows 11's (46px, Close goes system red `#c42b1c`).
+- **macOS**: the native frame stays on with an overlay title bar (`titleBarStyle: "Overlay"`, `hiddenTitle`, `trafficLightPosition` in `tauri.macos.conf.json`). The system draws the real traffic lights over the bar's left end; `TitleBar` draws no buttons there and pads its left edge (`pl-[90px]`) to leave them room, dropping that padding in fullscreen.
+- `TitleBar` picks between the two with `platform` from [src/lib/platform.ts](src/lib/platform.ts) (a user-agent check, `"mac" | "windows"`; anything not macOS gets the Windows chrome). Double-click to maximize is left to Tauri's drag script, which does it the way each OS does; don't add an `onDoubleClick` to the bar, or it toggles twice.
+
+**Per-platform Tauri config.** [src-tauri/tauri.conf.json](src-tauri/tauri.conf.json) is the base for every platform. Tauri also loads `tauri.<platform>.conf.json` (`macos`, `windows`, `linux`, `ios`, `android`) when building for that platform and merges it over the base as an [RFC 7396 JSON Merge Patch](https://v2.tauri.app/develop/configuration-files/). Only [src-tauri/tauri.macos.conf.json](src-tauri/tauri.macos.conf.json) exists today. Two consequences:
+
+- **Arrays are replaced, not merged.** `app.windows` is an array, so the macOS file restates the *whole* window entry (title, size, `dragDropEnabled: false`, `zoomHotkeysEnabled: true`), not just the title-bar keys. A window setting added to or changed in `tauri.conf.json` must be mirrored in `tauri.macos.conf.json`, or macOS silently loses it.
+- Objects do merge, so anything outside `app.windows` (version, CSP, asset scope, bundle, updater) lives only in the base file and applies everywhere. The version bump touches `tauri.conf.json` alone.
+
+The macOS config only affects a build made on macOS; releases are Windows-only for now (`release.yml` runs on `windows-latest`, `bundle.targets` is `["nsis"]`), so there is no macOS installer or updater entry.
+
+Desktop-only plugins (updater + process-relaunch) are gated behind `#[cfg(desktop)]` in `lib.rs`. `checkForUpdates({ silent: true })` runs on launch ([src/lib/updater.ts](src/lib/updater.ts)); the updater endpoint and pubkey are in `tauri.conf.json`.
 
 ## UI design system
 

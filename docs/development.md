@@ -28,10 +28,12 @@ pnpm tauri build     # production installer + updater artifacts
 ```
 
 **`pnpm dev` alone opens the front end in a browser, where the app does not
-work.** `TitleBar.tsx` calls the Tauri window API as the module loads, so the
-page throws before it renders, and nothing that touches the database or the
-filesystem has an implementation outside the shell. Use it only to check
-something purely visual, and expect the console to be loud.
+work.** The shell renders (`TitleBar.tsx` resolves the Tauri window lazily, so
+its controls are simply inert there), but nothing that touches the database or
+the filesystem has an implementation outside Tauri, so expect a "Couldn't open
+your boards" toast and a loud console. Use it only to check something purely
+visual. A browser on a Mac gets the macOS title bar layout (no caption buttons,
+room on the left for traffic lights that aren't there).
 
 `pnpm tauri build` fails without the updater signing key in the environment,
 because `bundle.createUpdaterArtifacts` is on. To build without releasing:
@@ -75,7 +77,8 @@ src-tauri/
   src/          Rust commands: images, storage, bundle (export/import)
   migrations/   numbered .sql files, applied in order on DB load
   capabilities/ which plugin APIs the window may call
-  tauri.conf.json
+  tauri.conf.json         base config, every platform
+  tauri.macos.conf.json   merged over it on macOS (native title bar)
 ```
 
 **Work is split by capability, not by layer.** Rust owns what the WebView
@@ -85,7 +88,7 @@ database — the SQLite connection lives in JS through `tauri-plugin-sql`, and
 Rust never touches it. That split is why export/import is a two-sided dance:
 JS dumps the rows, Rust embeds the files.
 
-Two rules that bite if missed:
+Three rules that bite if missed:
 
 - **Adding a Tauri command** means registering it in the `generate_handler!`
   list in `src-tauri/src/lib.rs`, and usually adding permission in
@@ -93,6 +96,11 @@ Two rules that bite if missed:
 - **Changing the schema** means a *new* numbered migration file, registered in
   `lib.rs`. Never edit a migration that has already shipped — someone's
   database has already run it.
+- **Changing a window setting** in `tauri.conf.json` means changing it in
+  `tauri.macos.conf.json` too. Tauri merges the platform file over the base
+  as a JSON Merge Patch, which replaces arrays whole, so the macOS file's
+  `app.windows` entry is the complete macOS window and anything it leaves out
+  is gone on macOS. Settings outside `app.windows` live only in the base file.
 
 Database columns are `snake_case`, app types are `camelCase`, and `lib/repo.ts`
 is the only place that knows both. Adding a column touches four things: the
