@@ -1,14 +1,19 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useBoardStore } from "../store/boardStore";
-import { useWorkspaceStore } from "../store/workspaceStore";
 import { platform } from "../lib/platform";
+import { BoardTabs } from "./BoardTabs";
+import { WorkspaceCell } from "./WorkspaceCell";
 
-// The window's title bar. On Windows the OS frame is off (decorations:false in
-// tauri.conf.json) and this bar draws the caption buttons. On macOS the frame
-// stays on with an overlay title bar (tauri.macos.conf.json): the system draws
-// the traffic lights over this bar's left end, so the bar leaves them room and
-// draws no buttons of its own.
+// The window's title bar, laid out as the title block shared with gnom, fujin,
+// kodo and oriie: full-height cells divided by hairlines, the app icon and name
+// in the first one, then the workspace switcher and the board tabs, which are
+// where-you-are and so belong up here rather than floating on the canvas.
+//
+// On Windows the OS frame is off (decorations:false in tauri.conf.json) and
+// this bar draws the caption buttons. On macOS the frame stays on with an
+// overlay title bar (tauri.macos.conf.json): the system draws the traffic
+// lights over this bar's left end, so the bar leaves them room and draws no
+// buttons of its own.
 //
 // The whole bar is the drag region (data-tauri-drag-region="deep"); Tauri skips
 // buttons inside it, and handles double-click to maximize itself, the way each
@@ -76,13 +81,6 @@ export function TitleBar() {
   // An unfocused window steps back: same layout, less ink. Matches the way
   // notes and canvas items stay calm until they're the thing being used.
   const [focused, setFocused] = useState(true);
-  const boardName = useBoardStore((s) => s.board?.name ?? null);
-  // Workspace then board: the title is the one place the whole path is visible,
-  // and with workspaces the board alone no longer says where you are.
-  const workspaceName = useWorkspaceStore((w) => {
-    const active = w.workspaces.find((x) => x.id === w.activeId);
-    return active?.name ?? null;
-  });
 
   useEffect(() => {
     const w = appWindow();
@@ -104,34 +102,26 @@ export function TitleBar() {
   const button =
     "titlebar-control grid h-full w-[46px] place-items-center text-[var(--text-dim)] hover:text-[var(--text)]";
   const mac = platform === "mac";
+  // Room for the traffic lights, which hide in fullscreen and take the gap with them.
+  const lights = mac && !fullscreen;
 
   return (
     <div
       data-tauri-drag-region="deep"
-      className={`flex h-8 shrink-0 select-none items-center justify-between border-b border-[var(--border)] bg-[var(--surface-solid)] ${
-        mac && !fullscreen ? "pl-[90px]" : "pl-3"
-      } ${focused ? "" : "opacity-60"}`}
+      className={`titlebar relative flex h-12 shrink-0 select-none items-stretch border-b border-[var(--border)] bg-[var(--surface-solid)] ${
+        lights ? "lights pl-[88px]" : ""
+      } ${focused ? "" : "inactive"}`}
     >
-      <span className="ui-mono flex min-w-0 items-baseline gap-2 text-[11px] text-[var(--text-dim)]">
-        <span className="text-[var(--text)]">Hirameki</span>
-        {workspaceName && (
-          <>
-            <span aria-hidden="true">·</span>
-            <span className="max-w-40 truncate">{workspaceName}</span>
-          </>
-        )}
-        {boardName && (
-          <>
-            <span aria-hidden="true">·</span>
-            {/* The board reads brighter than the workspace holding it: both are
-                where you are, but the board is what you are looking at. */}
-            <span className="max-w-56 truncate text-[var(--text)]">{boardName}</span>
-          </>
-        )}
-      </span>
+      <div className="titlebar-brand">
+        <img src="/favicon.png" width={22} height={22} alt="" aria-hidden="true" />
+        Hirameki
+      </div>
+      <WorkspaceCell />
+      <BoardTabs />
+      <div className="min-w-4 flex-1" />
 
       {!mac && (
-        <div className="flex h-full">
+        <div className="flex border-l border-[var(--border)]">
           <button
             aria-label="Minimize"
             title="Minimize"
