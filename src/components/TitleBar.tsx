@@ -108,7 +108,7 @@ export function TitleBar() {
   return (
     <div
       data-tauri-drag-region="deep"
-      className={`titlebar relative z-[100] flex h-12 shrink-0 select-none items-stretch border-b border-[var(--border)] bg-[var(--surface-solid)] ${
+      className={`titlebar relative flex h-12 shrink-0 select-none items-stretch border-b border-[var(--border)] bg-[var(--surface-solid)] ${
         lights ? "lights pl-[88px]" : ""
       } ${focused ? "" : "inactive"}`}
     >
