@@ -26,8 +26,6 @@ import { ItemView } from "./ItemView";
 import { NoteView } from "./NoteView";
 import { SelectionLayer } from "./SelectionLayer";
 import { BoardBackground } from "./BoardBackground";
-import { BoardTabs } from "./BoardTabs";
-import { WorkspaceCell } from "./WorkspaceCell";
 import { ShortcutsModal } from "./ShortcutsModal";
 import { useMenuKeyboard } from "./useMenuKeyboard";
 import { boundsOf, fitView, type Box } from "../lib/geometry";
@@ -796,9 +794,6 @@ export function Canvas() {
 
       {/* toolbar */}
       <div className="ui-chrome absolute left-4 top-4 flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2">
-        {/* board switcher */}
-        <WorkspaceCell />
-        <BoardTabs />
         <button
           data-tour="upload"
           className="chrome flex h-10 items-center gap-1.5 px-3 text-xs text-[var(--text)]"

@@ -307,6 +307,44 @@ button.note-ctl:not(:disabled):hover {
   background: var(--surface-solid);
 }
 
+/* The title bar is a drawing's title block, the same one gnom, fujin, kodo and
+   oriie open with: full-height cells divided by hairlines, the app icon and
+   name in the first. On macOS the traffic lights sit over the bar's left end
+   (trafficLightPosition in tauri.macos.conf.json), so the bar starts 88px in
+   (the lights' own 16px inset repeated after them) and the name cell gets a
+   rule on both sides. */
+.titlebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-right: 1px solid var(--border);
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex: none;
+}
+
+.titlebar.lights > .titlebar-brand {
+  border-left: 1px solid var(--border);
+}
+
+/* Board tabs scroll sideways once they outgrow the bar; a scrollbar under a
+   48px row of tabs would only crowd it. */
+.titlebar-tabs {
+  scrollbar-width: none;
+}
+
+/* An unfocused window steps back, the way the system title bar does: the name
+   and the controls lose ink, the layout stays put. */
+.titlebar.inactive > .titlebar-brand,
+.titlebar.inactive .titlebar-control:not(:hover) {
+  opacity: 0.45;
+}
+
 /* Window controls are full-height segments of a hairline bar. They opt out of
    the shared inversion above: close goes red, the others take a quiet fill. */
 .titlebar-control:not(:disabled):hover {

@@ -113,7 +113,9 @@ export function BoardTabs() {
     // Marker position is measured, not laid out: inserting a 6px element
     // between the tabs would shift every later tab mid-drag and make the drop
     // point drift under the pointer.
-    const rowLeft = row?.getBoundingClientRect().left ?? 0;
+    // The row scrolls when the tabs outgrow the title bar, and the marker is
+    // positioned in its scrolled content, so measure from the content's edge.
+    const rowLeft = (row?.getBoundingClientRect().left ?? 0) - (row?.scrollLeft ?? 0);
     const edge =
       gap === 0
         ? (tabs[0]?.getBoundingClientRect().left ?? rowLeft) - 2
@@ -139,11 +141,11 @@ export function BoardTabs() {
 
   return (
     <>
-      {/* board buttons, inline in the toolbar */}
+      {/* board buttons, a scrolling cell of the title bar */}
       <div
         ref={rowRef}
         data-tour="boards"
-        className="chrome relative flex h-10 items-center gap-1 px-1 text-[var(--text)]"
+        className="titlebar-tabs relative flex min-w-0 items-center gap-1 overflow-x-auto border-r border-[var(--border)] px-2 text-[var(--text)]"
       >
         {dragId !== null && dropGap !== null && (
           <span
@@ -155,7 +157,7 @@ export function BoardTabs() {
         {boards.map((b) => {
           const active = b.id === activeId;
           return (
-            <span key={b.id} className="flex h-8 items-center">
+            <span key={b.id} className="flex h-8 shrink-0 items-center">
               <button
                 data-board-id={b.id}
                 style={{ touchAction: "none" }}

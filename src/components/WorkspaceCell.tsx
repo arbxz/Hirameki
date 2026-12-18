@@ -4,8 +4,8 @@ import { useWorkspaceStore } from "../store/workspaceStore";
 import { ConfirmModal } from "./Modal";
 import { WorkspaceModal } from "./WorkspaceModal";
 
-// The workspace switcher: the first cell in the canvas toolbar, before the
-// board tabs, because a workspace is the level above them and the tabs should
+// The workspace switcher: the cell after the app name in the title bar, before
+// the board tabs, because a workspace is the level above them and the tabs should
 // read as belonging to it.
 //
 // Styled as a title-block cell from the design system — a vermilion mark, the
@@ -48,9 +48,9 @@ export function WorkspaceCell() {
     "flex w-full items-center gap-2 px-3 py-1.5 focus-visible:bg-[var(--surface-hover)] disabled:opacity-40";
 
   return (
-    <div ref={rootRef} className="relative" data-tour="workspace">
+    <div ref={rootRef} className="relative flex flex-none" data-tour="workspace">
       <button
-        className="chrome ui-label flex h-10 items-center gap-2 px-2.5 text-[var(--text)]"
+        className="ui-label flex items-center gap-2 border-r border-[var(--border)] px-4 text-[var(--text)]"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Workspace: ${active?.name ?? "none"}`}
@@ -65,7 +65,7 @@ export function WorkspaceCell() {
       {open && (
         <div
           role="menu"
-          className="chrome-solid absolute left-0 top-11 z-50 w-56 overflow-hidden py-1 text-xs text-[var(--text)]"
+          className="chrome-solid absolute left-0 top-full z-50 mt-px w-56 overflow-hidden py-1 text-xs text-[var(--text)]"
         >
           {workspaces.map((w) => (
             <button
