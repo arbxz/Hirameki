@@ -27,13 +27,13 @@ pnpm tauri dev       # the real app: Vite on :1420, then the Rust shell
 pnpm tauri build     # production installer + updater artifacts
 ```
 
-**`pnpm dev` alone opens the front end in a browser, where the app does not
-work.** The shell renders (`TitleBar.tsx` resolves the Tauri window lazily, so
-its controls are simply inert there), but nothing that touches the database or
-the filesystem has an implementation outside Tauri, so expect a "Couldn't open
-your boards" toast and a loud console. Use it only to check something purely
-visual. A browser on a Mac gets the macOS title bar layout (no caption buttons,
-room on the left for traffic lights that aren't there).
+**`pnpm dev` alone opens the front end in a browser, in demo mode.** A sample
+workspace stands in for the database and the image folder, so the canvas, notes,
+boards and themes all work; nothing is saved between reloads. Use it for
+screenshots and UI review. Links to images, export, import and updates still
+need the real app. See [`src/demo`](../src/demo/README.md). A browser on a Mac
+gets the macOS title bar layout (no caption buttons, room on the left for
+traffic lights that aren't there).
 
 `pnpm tauri build` fails without the updater signing key in the environment,
 because `bundle.createUpdaterArtifacts` is on. To build without releasing:

@@ -14,7 +14,7 @@ Package manager is **pnpm**. Node + the Rust toolchain with [Tauri prerequisites
 pnpm install         # install JS deps (Cargo deps fetch on first Rust build)
 pnpm tauri dev       # run the full app (spawns `pnpm dev` on :1420, then the Rust shell)
 pnpm tauri build     # production installer + updater artifacts (needs signing key — see below)
-pnpm dev             # front end only in a browser (no Tauri APIs; most features won't work)
+pnpm dev             # front end only in a browser, in demo mode (sample data, see src/demo)
 pnpm build           # tsc typecheck + vite build (production build)
 
 pnpm lint            # ESLint (flat config; run lint:fix to autofix)

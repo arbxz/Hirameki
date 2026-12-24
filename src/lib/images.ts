@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { extFromName, resolveAssetSrc } from "./assets";
+import { isDemo } from "./demo";
 
 // Frontend half of image ingestion. The Rust commands (save_image /
 // download_image) own writing bytes and downloading URLs; this module handles
@@ -30,9 +31,10 @@ function extFromMime(mime: string): string {
 
 /** Persist a browser File/Blob via the Rust command; returns the relative path. */
 export async function saveFile(file: File | Blob): Promise<string> {
-  const buf = new Uint8Array(await file.arrayBuffer());
   const name = "name" in file ? (file as File).name : "";
   const ext = extFromName(name) || extFromMime(file.type) || "png";
+  if (import.meta.env.DEV && isDemo) return (await import("../demo/assets")).saveDemoAsset(file, ext);
+  const buf = new Uint8Array(await file.arrayBuffer());
   return invoke<string>("save_image", { bytes: Array.from(buf), ext });
 }
 
