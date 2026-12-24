@@ -1,12 +1,19 @@
 import Database from "@tauri-apps/plugin-sql";
+import { isDemo } from "./demo";
 
 // Single shared connection. Migrations run automatically on load (registered in
 // src-tauri/src/lib.rs).
-let dbPromise: Promise<Database> | null = null;
+type Db = Pick<Database, "select" | "execute">;
+let dbPromise: Promise<Db> | null = null;
 
-export function getDb(): Promise<Database> {
+const load = (): Promise<Db> =>
+  import.meta.env.DEV && isDemo
+    ? import("../demo/db").then((m) => m.openDemoDb())
+    : Database.load("sqlite:inspo.db");
+
+export function getDb(): Promise<Db> {
   if (!dbPromise) {
-    dbPromise = Database.load("sqlite:inspo.db").catch((e) => {
+    dbPromise = load().catch((e) => {
       // Never cache a failed load. The file can be briefly unavailable — a
       // second copy of the app starting, or an import that has just finished
       // writing — and caching that rejection poisons every query for the life

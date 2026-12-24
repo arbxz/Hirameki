@@ -1,5 +1,6 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { appDataDir, join } from "@tauri-apps/api/path";
+import { isDemo } from "./demo";
 
 // Shared frontend helpers for stored binary assets. The Rust commands own
 // writing bytes; this resolves stored relative paths back into asset URLs.
@@ -13,6 +14,7 @@ function getAppDataDir(): Promise<string> {
 
 /** Resolve a stored relative path ("images/x.png") to an asset-protocol URL. */
 export async function resolveAssetSrc(relPath: string): Promise<string> {
+  if (import.meta.env.DEV && isDemo) return (await import("../demo/assets")).demoAssetSrc(relPath);
   const abs = await join(await getAppDataDir(), relPath);
   return convertFileSrc(abs);
 }
