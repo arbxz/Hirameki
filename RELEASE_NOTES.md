@@ -1,17 +1,9 @@
-## A new title bar, and Hirameki on the Mac
+## A demo mode for development
 
-The title bar is now the same one gnom, fujin, kodo and oriie use: the app
-icon and name on the left, then your workspace and your board tabs, all in
-one row. The workspace switcher and the tabs used to float on the canvas;
-they now live in the bar, so the canvas keeps only its own tools (upload,
-undo and redo, selection, zoom). With many boards open, the tabs scroll
-sideways instead of squeezing the rest of the bar.
+Hirameki's interface can now run in a plain browser with a sample board,
+which makes it easier to work on and to take screenshots of. This is for
+development only and isn't part of the app you install, so nothing in the app
+itself changes.
 
-This is also the first release built for macOS, as one download for both
-Apple Silicon and Intel Macs. The Mac version keeps the system's window
-buttons in the top-left corner. It isn't notarized yet, so the first time you
-open it macOS will block it: go to **System Settings → Privacy & Security**
-and choose **Open Anyway**. Updates after that install normally.
-
-Nothing about your data changes. The database doesn't migrate, export files
-stay readable by 0.5.x, and the update installs over 0.5.1 as usual.
+Your boards, workspaces and settings are untouched. The database doesn't
+migrate, and the update installs over 0.6.0 as usual.
