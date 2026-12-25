@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+# Refuses a push that adds images, videos or other binaries over budget (scripts/check-media.mjs).
+# Installing dependencies turns it on (the "prepare" script). Skip once with: git push --no-verify
+set -e
+
+echo "pre-push: checking images, videos and other heavy files"
+node scripts/check-media.mjs
