@@ -29,6 +29,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Images, videos and other heavy files
+        run: node scripts/check-media.mjs
+
       - name: Lint
         run: pnpm lint
 

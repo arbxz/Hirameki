@@ -1,0 +1,16 @@
+{
+  "allow": [
+    {
+      "path": "src-tauri/app-icon.png",
+      "reason": "Already over budget when the check was added on 2026-12-25; not reviewed yet"
+    },
+    {
+      "path": "src-tauri/icons/ios/AppIcon-512@2x.png",
+      "reason": "Already over budget when the check was added on 2026-12-25; not reviewed yet"
+    },
+    {
+      "path": "src-tauri/icons/icon.png",
+      "reason": "Already over budget when the check was added on 2026-12-25; not reviewed yet"
+    }
+  ]
+}
