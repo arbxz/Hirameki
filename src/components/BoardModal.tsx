@@ -68,7 +68,7 @@ export function BoardModal({
     <Modal title={title} onClose={onCancel}>
       <label
         htmlFor={nameId}
-        className="ui-label mb-1 block"
+        className="mono-label mb-1 block"
       >
         Name
       </label>
@@ -86,7 +86,7 @@ export function BoardModal({
 
       <div
         id={colorLabelId}
-        className="ui-label mb-1.5 block"
+        className="mono-label mb-1.5 block"
       >
         Tag color
       </div>

@@ -89,7 +89,7 @@ export function BackgroundModal({
       {/* fit */}
       <div
         id={fitLabelId}
-        className="ui-label mb-1.5 block"
+        className="mono-label mb-1.5 block"
       >
         Fit
       </div>
@@ -113,7 +113,7 @@ export function BackgroundModal({
       {/* source */}
       <div
         id={sourceLabelId}
-        className="ui-label mb-1.5 block"
+        className="mono-label mb-1.5 block"
       >
         Image / GIF
       </div>

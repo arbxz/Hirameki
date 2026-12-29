@@ -70,7 +70,7 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
       <div className="grid grid-cols-2 gap-x-6 gap-y-4">
         {GROUPS.map((g) => (
           <section key={g.title}>
-            <h3 className="ui-label mb-1.5">
+            <h3 className="mono-label mb-1.5">
               {g.title}
             </h3>
             <ul className="space-y-1">

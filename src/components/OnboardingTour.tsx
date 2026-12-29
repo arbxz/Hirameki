@@ -160,7 +160,7 @@ export function OnboardingTour() {
         className="chrome-solid absolute p-4 text-[var(--text)] outline-none"
         style={{ top: pos.top, left: pos.left, width: CARD_W }}
       >
-        <div className="ui-label mb-1.5">
+        <div className="mono-label mb-1.5">
           Step {step + 1} of {TOUR_STEPS.length}
         </div>
         <h2 id="tour-title" className="text-sm font-semibold">

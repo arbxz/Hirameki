@@ -173,9 +173,9 @@ export function SettingsPanel() {
       </button>
 
       {open && (
-        <div className="chrome sheet w-72 p-3 text-[var(--text)]">
+        <div className="chrome numbered w-72 p-3 text-[var(--text)]">
           {/* themes */}
-          <div className="ui-label numbered mb-1 flex items-center gap-1.5">
+          <div className="kicker mb-1 flex items-center gap-1.5">
             <Palette size={14} /> Theme
           </div>
           <div className="mb-3 grid grid-cols-3 gap-1.5">
@@ -239,7 +239,7 @@ export function SettingsPanel() {
 
           {/* workspaces */}
           <div className="border-t border-[var(--border)] pt-3">
-            <div className="ui-label numbered mb-1.5">Workspace</div>
+            <div className="kicker mb-1.5">Workspace</div>
             <label className="mb-1.5 flex items-start gap-2 text-xs">
               <input
                 type="checkbox"
@@ -251,7 +251,7 @@ export function SettingsPanel() {
             </label>
             {!loadLast && (
               <>
-                <div className="ui-label mb-1">Always open</div>
+                <div className="mono-label mb-1">Always open</div>
                 <select
                   className="w-full bg-[var(--surface)] px-2 py-1.5 text-xs text-[var(--text)] outline-none ring-1 ring-[var(--line-strong)] focus:ring-[var(--accent)]"
                   value={defaultId ?? activeId ?? ""}
@@ -273,7 +273,7 @@ export function SettingsPanel() {
 
           {/* export / import */}
           <div className="mt-3 border-t border-[var(--border)] pt-3">
-            <div className="ui-label numbered mb-1.5">Board data</div>
+            <div className="kicker mb-1.5">Board data</div>
             <div className="flex gap-1.5">
               <button
                 onClick={() => setExportScope(true)}
@@ -301,7 +301,7 @@ export function SettingsPanel() {
 
           {/* app / updates */}
           <div className="mt-3 border-t border-[var(--border)] pt-3">
-            <div className="ui-label numbered mb-1.5">App</div>
+            <div className="kicker mb-1.5">App</div>
             <button
               onClick={() => {
                 setOpen(false);

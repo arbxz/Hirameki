@@ -231,8 +231,12 @@ Three things from it that are load-bearing rather than cosmetic:
   because the hardcoded `text-red-400` it replaced was 2.4:1 on the light themes.
 
 Tokens live in [src/lib/themes.ts](src/lib/themes.ts) (the seven presets and the custom editor)
-and [src/index.css](src/index.css) (shape, type and the shared primitives `.chrome`, `.btn`,
-`.ui-label`, `.sheet`, `.mark`, `.tab-active`). Adding a token means adding it to the `Theme`
+and [src/index.css](src/index.css) (shape, type and the primitives `.chrome`, `.mark`,
+`.tab-active`). The controls every Shadowscript product shares (`.btn`, `.mono-label`, `.kicker` and
+`.numbered`, plus `.chip`, `.segmented`, `.field`, `.panel`) are in `src/sheet/parts.css`, copied from
+the `arbxz/shadowscript-theme` repo. Change them there and sync, never here: a test checks the copy,
+and that the Drafting preset matches the shared paper. `index.css` maps the preset tokens to the
+names `parts.css` reads. Adding a token means adding it to the `Theme`
 interface, `THEME_TOKENS`, **every** preset and `TOKEN_LABELS` in `SettingsPanel` — the theme
 store merges saved custom themes over the default preset, so existing custom themes backfill
 new tokens on their own.
