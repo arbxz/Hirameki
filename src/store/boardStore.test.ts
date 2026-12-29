@@ -112,6 +112,8 @@ function note(id: string, z: number): Note {
     color: null,
     glass: false,
     fontSize: 14,
+    font: "sans",
+    align: "left",
     createdAt: 0,
   };
 }

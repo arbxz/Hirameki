@@ -56,7 +56,7 @@ const TABLE_COLUMNS: Record<string, ReadonlySet<string>> = {
   ]),
   notes: new Set([
     "id", "board_id", "text", "x", "y", "width", "height", "z", "color",
-    "glass", "font_size", "created_at",
+    "glass", "font_size", "font", "align", "created_at",
   ]),
   tracks: new Set(["id", "title", "file_path", "src_url", "created_at"]),
   settings: new Set(["workspace_id", "key", "value"]),

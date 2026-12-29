@@ -4,7 +4,7 @@ import { getDb } from "./db";
 
 // Data-access + presentation for canvas sticky notes. Kept separate from repo.ts
 // (board items) since notes are an independent concern: free-form text cards with
-// their own geometry, a palette color, and a glass toggle. DB columns are
+// their own geometry and style (color, glass, typeface, alignment). DB columns are
 // snake_case; the app-facing Note type is camelCase (this file owns the mapping).
 
 export interface Note {
@@ -16,14 +16,24 @@ export interface Note {
   width: number;
   height: number;
   z: number;
-  /** Palette key (see NOTE_PALETTE), or null to follow the theme accent. */
-  color: NoteColorKey | null;
+  /** Palette key, a custom "#rrggbb", or null for the theme's plain sheet. */
+  color: NoteColor | null;
   /** Frosted-glass background instead of solid. */
   glass: boolean;
   /** Base text size in world-space px (the UI floors it for readability at low zoom). */
   fontSize: number;
+  font: NoteFont;
+  align: NoteAlign;
   createdAt: number;
 }
+
+export type NoteFont = "sans" | "mono";
+export type NoteAlign = "left" | "center" | "right";
+
+/** The part of a note the style controls change. */
+export type NoteStylePatch = Partial<
+  Pick<Note, "color" | "glass" | "fontSize" | "font" | "align">
+>;
 
 interface NoteRow {
   id: string;
@@ -37,6 +47,8 @@ interface NoteRow {
   color: string | null;
   glass: number;
   font_size: number;
+  font: string;
+  align: string;
   created_at: number;
 }
 
@@ -50,24 +62,62 @@ export type NoteColorKey =
   | "blue"
   | "gray";
 
-// Coloured paper stock, not highlighter. The keys are what's stored, so these
-// values can be retuned without touching a single saved note.
-//
-// The old palette was Tailwind 200s — candy-bright against a board of images,
-// and louder than anything else in a UI built from paper and hairlines. These
-// are the same six hues taken down to the weight of index-card stock, so a note
-// reads as something clipped to the sheet rather than stuck on the screen.
-// Every pair is ~10:1, so note text is legible whatever theme is underneath.
-export const NOTE_PALETTE: Record<NoteColorKey, { bg: string; text: string }> = {
-  yellow: { bg: "#efe3bf", text: "#3d3115" },
-  green: { bg: "#d6e3d2", text: "#1f3324" },
-  pink: { bg: "#efd7d7", text: "#44201f" },
-  purple: { bg: "#ded8e8", text: "#2e2440" },
-  blue: { bg: "#d3dee8", text: "#1b2d3d" },
-  gray: { bg: "#e2e1dc", text: "#2b2b28" },
+export type CustomNoteColor = `#${string}`;
+export type NoteColor = NoteColorKey | CustomNoteColor;
+
+// One mid-tone hue per key, never painted as is: a note mixes it into the active
+// theme's own surface (see noteTones), so "yellow" is a warm card on Dark and
+// tinted paper on Drafting, and the theme's ink stays legible on both. The keys
+// are what's stored, so these can be retuned without touching a saved note.
+export const NOTE_HUES: Record<NoteColorKey, string> = {
+  yellow: "#d9a514",
+  green: "#3fa35b",
+  pink: "#e0607e",
+  purple: "#8f6fe0",
+  blue: "#3b8fd9",
+  gray: "#8a8a85",
 };
 
-export const NOTE_COLOR_KEYS = Object.keys(NOTE_PALETTE) as NoteColorKey[];
+export const NOTE_COLOR_KEYS = Object.keys(NOTE_HUES) as NoteColorKey[];
+
+/** True for a "#rrggbb" the user picked, as opposed to a palette key. */
+export function isCustomColor(
+  color: NoteColor | null,
+): color is CustomNoteColor {
+  return color !== null && /^#[0-9a-f]{6}$/i.test(color);
+}
+
+/** A stored color we don't recognise falls back to the theme's plain sheet. */
+export function parseNoteColor(raw: string | null): NoteColor | null {
+  if (raw === null) return null;
+  if ((NOTE_COLOR_KEYS as string[]).includes(raw)) return raw as NoteColorKey;
+  return isCustomColor(raw as NoteColor) ? (raw as CustomNoteColor) : null;
+}
+
+// Pure black and white: anything softer leaves mid-tones where neither reaches 4.5:1.
+const INK_DARK = "#000000";
+const INK_LIGHT = "#ffffff";
+
+/** WCAG relative luminance of a "#rrggbb". */
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Whichever ink reads better on a custom color. */
+export function inkOn(hex: string): string {
+  return contrast(hex, INK_DARK) >= contrast(hex, INK_LIGHT)
+    ? INK_DARK
+    : INK_LIGHT;
+}
 
 // Default note text size, and the ladder the A-/A+ stepper walks (world px).
 export const DEFAULT_NOTE_FONT_SIZE = 14;
@@ -98,72 +148,103 @@ export function stepFontSize(current: number, dir: 1 | -1): number {
   return NOTE_FONT_SIZES[next];
 }
 
-/**
- * CSS for a note's card. `color === null` follows the current theme accent (so
- * uncolored notes restyle with the theme); a palette key uses a fixed color. The
- * glass variant swaps the solid fill for a translucent, blurred one.
- */
-export function noteStyle(
-  color: NoteColorKey | null,
-  glass: boolean,
-): CSSProperties {
-  if (color === null) {
-    // Accent-following default: the plain sheet. Paper and ink from the active
-    // theme, so an uncoloured note restyles with it.
-    return glass
-      ? {
-          background: "color-mix(in srgb, var(--surface-solid) 55%, transparent)",
-          color: "var(--text)",
-          border: "1px solid var(--accent)",
-          backdropFilter: "blur(6px)",
-          WebkitBackdropFilter: "blur(6px)",
-        }
-      : {
-          background: "var(--surface-solid)",
-          color: "var(--text)",
-          border: "1px solid var(--accent)",
-        };
-  }
-  const { bg, text } = NOTE_PALETTE[color];
-  // The rule is the card's own ink, thinned — a hairline in the same family,
-  // rather than the old darkened-background edge that went muddy on every hue.
-  const line = `color-mix(in srgb, ${text} 32%, ${bg})`;
-  return glass
-    ? {
-        background: `color-mix(in srgb, ${bg} 55%, transparent)`,
-        color: text,
-        border: `1px solid ${line}`,
-        backdropFilter: "blur(6px)",
-        WebkitBackdropFilter: "blur(6px)",
-      }
-    : {
-        background: bg,
-        color: text,
-        border: `1px solid ${line}`,
-      };
+const mix = (color: string, pct: number, base: string) =>
+  `color-mix(in srgb, ${color} ${pct}%, ${base})`;
+
+interface NoteTones {
+  bg: string;
+  ink: string;
+  /** The card's outline. */
+  line: string;
+  header: string;
+  headerLine: string;
 }
 
 /**
- * The note's title block: the header strip is one step toward the card's ink,
+ * The colors a note is drawn with. No color and palette colors are built from
+ * theme tokens, so those notes restyle with the theme. A custom color is the one
+ * fixed case: the user asked for that exact color, so it's painted as picked and
+ * only the ink adapts.
+ */
+function noteTones(color: NoteColor | null): NoteTones {
+  const sheet = "var(--surface-solid)";
+  if (color === null) {
+    return {
+      bg: sheet,
+      ink: "var(--text)",
+      line: "var(--accent)",
+      header: mix("var(--accent)", 12, sheet),
+      headerLine: mix("var(--accent)", 45, "transparent"),
+    };
+  }
+  if (isCustomColor(color)) {
+    const ink = inkOn(color);
+    return {
+      bg: color,
+      ink,
+      line: mix(ink, 32, color),
+      header: mix(ink, 9, color),
+      headerLine: mix(ink, 22, color),
+    };
+  }
+  const hue = NOTE_HUES[color];
+  return {
+    bg: mix(hue, 26, sheet),
+    ink: "var(--text)",
+    line: mix(hue, 70, sheet),
+    header: mix(hue, 38, sheet),
+    headerLine: mix(hue, 50, sheet),
+  };
+}
+
+/**
+ * CSS for a note's card. The glass variant swaps the solid fill for a
+ * translucent, blurred one.
+ */
+export function noteStyle(
+  color: NoteColor | null,
+  glass: boolean,
+): CSSProperties {
+  const { bg, ink, line } = noteTones(color);
+  const card: CSSProperties = { color: ink, border: `1px solid ${line}` };
+  return glass
+    ? {
+        ...card,
+        // A custom color's ink was chosen against that color, so let less of the
+        // board through than a themed card, whose ink suits the board anyway.
+        background: mix(bg, isCustomColor(color) ? 80 : 55, "transparent"),
+        backdropFilter: "blur(6px)",
+        WebkitBackdropFilter: "blur(6px)",
+      }
+    : { ...card, background: bg };
+}
+
+/**
+ * The note's title block: the header strip is one step stronger than the card,
  * closed by a hairline, so the controls sit in a ruled cell instead of floating
  * over the text. Mirrors the way chrome separates areas with a line, not a gap.
  */
 export function noteHeaderStyle(
-  color: NoteColorKey | null,
+  color: NoteColor | null,
   glass: boolean,
 ): CSSProperties {
-  if (color === null) {
-    return {
-      background: glass
-        ? "transparent"
-        : "color-mix(in srgb, var(--accent) 12%, var(--surface-solid))",
-      borderBottom: "1px solid color-mix(in srgb, var(--accent) 45%, transparent)",
-    };
-  }
-  const { bg, text } = NOTE_PALETTE[color];
+  const { header, headerLine } = noteTones(color);
   return {
-    background: glass ? "transparent" : `color-mix(in srgb, ${text} 9%, ${bg})`,
-    borderBottom: `1px solid color-mix(in srgb, ${text} 22%, ${bg})`,
+    background: glass ? "transparent" : header,
+    borderBottom: `1px solid ${headerLine}`,
+  };
+}
+
+/** CSS for a note's text. */
+export function noteTextStyle(
+  note: Pick<Note, "font" | "align" | "fontSize">,
+): CSSProperties {
+  return {
+    color: "inherit",
+    fontFamily: note.font === "mono" ? "var(--mono)" : "var(--font-sans)",
+    fontSize: note.fontSize,
+    lineHeight: 1.3,
+    textAlign: note.align,
   };
 }
 
@@ -178,9 +259,11 @@ const toNote = (r: NoteRow): Note => ({
   width: r.width,
   height: r.height,
   z: r.z,
-  color: (r.color as NoteColorKey | null) ?? null,
+  color: parseNoteColor(r.color),
   glass: r.glass !== 0,
   fontSize: r.font_size,
+  font: r.font === "mono" ? "mono" : "sans",
+  align: r.align === "center" || r.align === "right" ? r.align : "left",
   createdAt: r.created_at,
 });
 
@@ -212,12 +295,14 @@ export async function createNote(
     color: partial.color ?? null,
     glass: partial.glass ?? false,
     fontSize: partial.fontSize ?? DEFAULT_NOTE_FONT_SIZE,
+    font: partial.font ?? "sans",
+    align: partial.align ?? "left",
     createdAt: partial.createdAt ?? Date.now(),
   };
   await db.execute(
     `INSERT INTO notes
-       (id, board_id, text, x, y, width, height, z, color, glass, font_size, created_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+       (id, board_id, text, x, y, width, height, z, color, glass, font_size, font, align, created_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
     [
       note.id,
       note.boardId,
@@ -230,13 +315,15 @@ export async function createNote(
       note.color,
       note.glass ? 1 : 0,
       note.fontSize,
+      note.font,
+      note.align,
       note.createdAt,
     ],
   );
   return note;
 }
 
-/** Patches the mutable fields of a note (text/geometry/z/color/glass). */
+/** Patches the mutable fields of a note (text/geometry/z/style). */
 export async function updateNote(
   id: string,
   patch: Partial<
@@ -248,11 +335,9 @@ export async function updateNote(
       | "width"
       | "height"
       | "z"
-      | "color"
-      | "glass"
-      | "fontSize"
     >
-  >,
+  > &
+    NoteStylePatch,
 ): Promise<void> {
   const cols: Record<string, string> = {
     text: "text",
@@ -264,6 +349,8 @@ export async function updateNote(
     color: "color",
     glass: "glass",
     fontSize: "font_size",
+    font: "font",
+    align: "align",
   };
   const sets: string[] = [];
   const vals: unknown[] = [];

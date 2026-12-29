@@ -1,15 +1,14 @@
-import { useRef, useState } from "react";
-import { Palette, Sparkles, Trash2 } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+import { Palette, Trash2 } from "lucide-react";
 import { useBoardStore } from "../store/boardStore";
 import {
-  NOTE_COLOR_KEYS,
-  NOTE_PALETTE,
   noteHeaderStyle,
   noteStyle,
+  noteTextStyle,
   stepFontSize,
   type Note,
-  type NoteColorKey,
 } from "../lib/notes";
+import { NoteStylePanel } from "./NoteStylePanel";
 
 // A single sticky note on the canvas. Rendered inside the (zoomed) world layer,
 // so it uses the same translate-at-origin transform model as ItemView. Drag (by
@@ -53,7 +52,9 @@ export function NoteView({ note, zoom }: { note: Note; zoom: number }) {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const gestureRef = useRef<Gesture | null>(null);
-  const [paletteOpen, setPaletteOpen] = useState(false);
+  const styleBtnRef = useRef<HTMLButtonElement>(null);
+  const [styleOpen, setStyleOpen] = useState(false);
+  const closeStyle = useCallback(() => setStyleOpen(false), []);
   // Live geometry while dragging/resizing; null means "use the note's values".
   const [live, setLive] = useState<{
     x: number;
@@ -134,11 +135,6 @@ export function NoteView({ note, zoom }: { note: Note; zoom: number }) {
     setLive(geomFrom(g, e.clientX, e.clientY));
   };
 
-  const pickColor = (color: NoteColorKey | null) => {
-    setNoteStyle(note.id, { color });
-    setPaletteOpen(false);
-  };
-
   const changeFont = (dir: 1 | -1) =>
     setNoteStyle(note.id, { fontSize: stepFontSize(note.fontSize, dir) });
 
@@ -148,7 +144,7 @@ export function NoteView({ note, zoom }: { note: Note; zoom: number }) {
     <div
       ref={rootRef}
       data-note-id={note.id}
-      className="sticky-note absolute left-0 top-0 flex flex-col overflow-hidden"
+      className="sticky-note absolute left-0 top-0 flex flex-col"
       style={{
         width,
         height,
@@ -164,7 +160,7 @@ export function NoteView({ note, zoom }: { note: Note; zoom: number }) {
     >
       {/* header / drag handle */}
       <div
-        className="flex shrink-0 cursor-move items-center justify-between"
+        className="flex shrink-0 cursor-move items-center justify-between overflow-hidden"
         style={{
           height: headerH,
           paddingLeft: 6 * cs,
@@ -204,31 +200,26 @@ export function NoteView({ note, zoom }: { note: Note; zoom: number }) {
           </button>
         </div>
 
-        {/* color / glass / delete */}
+        {/* style / delete */}
         <div
           className="flex items-center"
           style={{ gap: 2 * cs }}
           onPointerDown={(e) => e.stopPropagation()}
         >
           <button
+            ref={styleBtnRef}
             className={iconBtn}
             style={btnBox}
-            aria-label="Note colour"
-            aria-expanded={paletteOpen}
-            title="Color"
-            onClick={() => setPaletteOpen((o) => !o)}
+            aria-label="Note style"
+            aria-expanded={styleOpen}
+            title="Note style"
+            onClick={() => {
+              // The panel lives inside the note, so raise the note with it.
+              bringNoteToFront(note.id);
+              setStyleOpen((o) => !o);
+            }}
           >
             <Palette size={iconPx} />
-          </button>
-          <button
-            className={iconBtn}
-            style={{ ...btnBox, opacity: note.glass ? 1 : undefined }}
-            aria-label={note.glass ? "Solid background" : "Glass background"}
-            aria-pressed={note.glass}
-            title={note.glass ? "Solid background" : "Glass background"}
-            onClick={() => setNoteStyle(note.id, { glass: !note.glass })}
-          >
-            <Sparkles size={iconPx} />
           </button>
           <button
             className={iconBtn}
@@ -242,45 +233,14 @@ export function NoteView({ note, zoom }: { note: Note; zoom: number }) {
         </div>
       </div>
 
-      {/* color palette popover */}
-      {paletteOpen && (
-        <div
-          className="chrome-solid absolute z-10 flex"
-          style={{
-            top: headerH + 2,
-            right: 6 * cs,
-            gap: 4 * cs,
-            padding: 6 * cs,
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          {/* accent-following default */}
-          <button
-            className={`swatch rounded-full ring-1 ring-black/20 ${
-              note.color === null ? "outline outline-2 outline-[var(--accent)]" : ""
-            }`}
-            style={{ width: 18 * cs, height: 18 * cs, background: "var(--accent)" }}
-            aria-label="Theme accent"
-            title="Theme accent"
-            onClick={() => pickColor(null)}
-          />
-          {NOTE_COLOR_KEYS.map((key) => (
-            <button
-              key={key}
-              className={`swatch rounded-full ring-1 ring-black/20 ${
-                note.color === key ? "outline outline-2 outline-[var(--accent)]" : ""
-              }`}
-              style={{
-                width: 18 * cs,
-                height: 18 * cs,
-                background: NOTE_PALETTE[key].bg,
-              }}
-              aria-label={key}
-              title={key}
-              onClick={() => pickColor(key)}
-            />
-          ))}
-        </div>
+      {styleOpen && (
+        <NoteStylePanel
+          note={note}
+          zoom={zoom}
+          noteRef={rootRef}
+          toggleRef={styleBtnRef}
+          onClose={closeStyle}
+        />
       )}
 
       {/* body */}
@@ -290,8 +250,8 @@ export function NoteView({ note, zoom }: { note: Note; zoom: number }) {
         onFocus={() => bringNoteToFront(note.id)}
         placeholder="Write a note…"
         spellCheck={false}
-        className="min-h-0 flex-1 resize-none border-0 bg-transparent px-2.5 pb-2.5 outline-none placeholder:opacity-40"
-        style={{ color: "inherit", fontSize: note.fontSize, lineHeight: 1.3 }}
+        className="min-h-0 flex-1 resize-none border-0 bg-transparent px-2.5 pb-2.5 pt-1.5 outline-none placeholder:opacity-40"
+        style={noteTextStyle(note)}
       />
 
       {/* resize handle (bottom-right corner) */}

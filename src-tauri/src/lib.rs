@@ -52,6 +52,12 @@ pub fn run() {
             sql: include_str!("../migrations/007_workspaces.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 8,
+            description: "note_type",
+            sql: include_str!("../migrations/008_note_type.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     #[allow(unused_mut)]
