@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* The controls every Shadowscript product shares. src/sheet is copied from
+   arbxz/shadowscript-theme, so change them there. Only the parts: the colours
+   are the app's own presets, mapped to the shared names below. */
+@import "./sheet/parts.css" layer(components);
 
 /* Tailwind 4 compiles `hover:` to `@media (hover: hover) { &:hover }`. This is
    a desktop app, but the window reports `hover: none` / `pointer: coarse` on a
@@ -24,6 +28,15 @@
   --accent-mark: #38bdf8;
   --danger: #f87171;
   --shadow: rgba(0, 0, 0, 0.55);
+}
+
+/* The names src/sheet/parts.css reads, filled from whichever theme is on. */
+:root {
+  --line: var(--border);
+  --raised: var(--surface-solid);
+  --text-2: var(--text-dim);
+  --accent-ink: var(--accent);
+  --on-accent: var(--bg);
 }
 
 /* Chrome geometry, shared by every panel, menu, toast and dialog.
@@ -59,21 +72,9 @@
   background: var(--surface-solid);
 }
 
-/* Small mono labels (zoom readout, section headings, field labels, keycaps).
-   Wide tracking keeps 10-11px legible; they name things, so they stay
-   sentence-cased rather than shouting in caps. */
-/* Mono UPPERCASE labels are the drafting sheet's voice: they name a field or a
-   read-out rather than speaking to the reader. 11px, not 10px — caps at 10px
-   with this much tracking stop being comfortably legible. Anything read as
-   prose stays sentence case at 12px or larger. */
-.ui-label {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
+/* Labels are the shared .mono-label, or .kicker for a numbered section: mono
+   uppercase naming a field or a read-out. Anything read as prose stays
+   sentence case at 12px or larger. */
 .ui-mono {
   font-family: var(--mono);
   letter-spacing: 0.04em;
@@ -246,35 +247,10 @@ button.note-ctl:not(:disabled):hover {
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
-/* Labelled buttons: outlined, uppercase, square. Icon-only controls stay bare
-   — outlining each of the dozen toolbar icons would make a grid of little
-   boxes where the drafting sheet wants ruled cells. Both share the hover
-   inversion above, which is what actually ties them together. */
-.btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 1px solid var(--line-strong);
-  padding: 7px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-/* Sections are numbered like the sheets of a drawing set. A counter, so none
-   of them is hand-numbered and inserting one renumbers the rest. */
-.sheet {
-  counter-reset: section;
-}
-
-.sheet .numbered::before {
-  counter-increment: section;
-  content: counter(section, decimal-leading-zero);
-  margin-right: 6px;
-  color: var(--accent);
-}
+/* Labelled buttons are the shared .btn. Icon-only controls stay bare —
+   outlining each of the dozen toolbar icons would make a grid of little boxes
+   where the drafting sheet wants ruled cells. Both share the hover inversion
+   above, which is what actually ties them together. */
 
 /* The current board's tab is filled with ink and stays that way — the active
    cell of a title block, not a tinted highlight. It reads as the same gesture

@@ -40,7 +40,7 @@ export function WorkspaceModal({
 
   return (
     <Modal title={title} onClose={onClose}>
-      <label htmlFor={nameId} className="ui-label mb-1 block">
+      <label htmlFor={nameId} className="mono-label mb-1 block">
         Name
       </label>
       <input

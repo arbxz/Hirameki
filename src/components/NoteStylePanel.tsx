@@ -49,7 +49,7 @@ function Segments<T extends string | boolean>({
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className="ui-label">{label}</span>
+      <span className="mono-label">{label}</span>
       <div
         role="group"
         aria-label={label}
@@ -160,7 +160,7 @@ export function NoteStylePanel({
         transformOrigin: "0 0",
       }}
     >
-      <span className="ui-label">Colour</span>
+      <span className="mono-label">Colour</span>
       <div className="flex items-center justify-between pb-1">
         {swatch(null, "Theme", "var(--surface-solid)")}
         {NOTE_COLOR_KEYS.map((key) =>

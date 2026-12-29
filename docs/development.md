@@ -117,7 +117,7 @@ migration, the `*Row` interface, the mapper, and the domain type.
 - **Icons** are [lucide-react](https://lucide.dev/), never emoji.
 - **IDs** are UUIDs generated in `repo.ts` on create.
 - Shared chrome styling lives in `index.css` as `.chrome` / `.chrome-solid`,
-  with `.ui-label` / `.ui-mono` for the small monospace labels.
+  with `.mono-label` / `.ui-mono` for the small monospace labels.
 
 ## Platform quirks
 

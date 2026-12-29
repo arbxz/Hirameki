@@ -50,7 +50,7 @@ export function WorkspaceCell() {
   return (
     <div ref={rootRef} className="relative flex flex-none" data-tour="workspace">
       <button
-        className="ui-label flex items-center gap-2 border-r border-[var(--border)] px-4 text-[var(--text)]"
+        className="mono-label flex items-center gap-2 border-r border-[var(--border)] px-4"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Workspace: ${active?.name ?? "none"}`}

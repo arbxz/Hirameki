@@ -1,9 +1,12 @@
-## A demo mode for development
+## Notes that follow your theme
 
-Hirameki's interface can now run in a plain browser with a sample board,
-which makes it easier to work on and to take screenshots of. This is for
-development only and isn't part of the app you install, so nothing in the app
-itself changes.
+Sticky note colours are now mixed into the theme you're using, so your notes
+change with it. A new style panel beside each note adds custom colours, a
+typeface choice and text alignment, next to the solid or glass fill.
 
-Your boards, workspaces and settings are untouched. The database doesn't
-migrate, and the update installs over 0.6.0 as usual.
+Labels and buttons now come from the styles shared with gnom and fujin. The
+small labels are spaced a little tighter; your themes are the same.
+
+The database gains the new note settings the first time you open this version.
+Your boards, workspaces and notes are kept, and older versions can still
+import what you export from this one.

@@ -4,14 +4,15 @@
 > If that file exists, its rules **override** this Master file.
 > If not, strictly follow the rules below.
 
-> **Source of truth:** the tokens live in `src/lib/themes.ts` and `src/index.css`; this file
+> **Source of truth:** the tokens live in `src/lib/themes.ts` and `src/index.css`, and the shared
+> controls in `src/sheet/parts.css` (copied from `arbxz/shadowscript-theme`, never edited here); this file
 > records them and the reasons behind them. If the two disagree, the code wins and this file
 > is out of date.
 
 ---
 
 **Project:** Hirameki
-**Updated:** 2026-10-29
+**Updated:** 2026-12-29
 **Category:** Desktop tool: an infinite, zoomable mood board across multiple boards
 **Design Dials:** Variance 3/10 (Centered / Minimal) | Motion 2/10 (Subtle) | Density 7/10 (Standard)
 **Derived from:** [`design-system/oriie/MASTER.md`](../oriie/MASTER.md) — the drafting-sheet
@@ -78,7 +79,7 @@ Re-check any palette change with the contrast pass described under *Verification
 | Role | Font | Size / weight | Case |
 |------|------|---------------|------|
 | Title bar, read-outs, keycaps | Mono | 11px | Sentence |
-| Section labels (`.ui-label`) | Mono | 11px / 0.08em | UPPERCASE |
+| Labels (`.mono-label`, `.kicker`) | Mono | 11px / 0.04em | UPPERCASE |
 | Buttons with a label (`.btn`) | Sans | 12px / 600, 0.02em | UPPERCASE |
 | Body, prose, note text | Sans | 12–14px | Sentence |
 
@@ -116,7 +117,7 @@ going red.
 
 ### Buttons
 
-- **Labelled** → `.btn`: outlined in `--line-strong`, uppercase 12px/600, square.
+- **Labelled** → `.btn`: outlined in `--line-strong`, uppercase 12px/600, square, 34px tall.
 - **Icon-only** → bare. Outlining each of a dozen toolbar icons makes a grid of little boxes
   where this language wants ruled cells. They are tied to the labelled ones by the inversion,
   not by a border.
@@ -124,7 +125,7 @@ going red.
 
 ### Sections
 
-Panels marked `.sheet` number their `.ui-label.numbered` headings `01`, `02`, `03` with a CSS
+Panels marked `.numbered` number their `.kicker` headings `01`, `02`, `03` with a CSS
 counter, the number in `--accent`. **Never hand-number a heading.**
 
 ### Board tabs
@@ -214,7 +215,7 @@ database.
 ### Known gaps
 
 - [ ] `ShortcutsModal`, `OnboardingTour` and `BackgroundModal` follow the tokens and the shape
-      language but have not been given the `.btn` / `.sheet` treatment end to end.
+      language but have not been given the `.btn` / `.numbered` treatment end to end.
 - [ ] The settings panel is tall enough at seven presets to reach the zoom control on a short
       window. Worth a scroll region if an eighth is added.
 - [ ] Not responsive, and deliberately so: this is a desktop window, not a page.
