@@ -172,6 +172,86 @@ export function remapIds(m: Manifest): Manifest {
   return out;
 }
 
+// ---------- reading new bundles in old versions ----------
+//
+// Released versions refuse a bundle with a column they don't know, and crash on
+// a note color that isn't in their palette. They do accept any settings row and
+// ignore keys they've never heard of. So whatever a note has gained since
+// v0.4.0 (the first version with workspaces) leaves its row and travels in one
+// settings row: an older version imports the note without those styles, and this
+// version puts them back.
+//
+// A new notes column must be added to NOTE_EXTRA_COLUMNS, with its default.
+
+const NOTE_EXTRAS_KEY = "notes.extras";
+const NOTE_EXTRA_COLUMNS: Record<string, unknown> = { font: "sans", align: "left" };
+
+const isCustomColorValue = (v: unknown) => typeof v === "string" && v.startsWith("#");
+
+/** Rewrite a dump so that every version since v0.4.0 can import it. */
+export function packNoteExtras(m: Manifest, workspaceId: string | null): Manifest {
+  const extras: Record<string, Row> = {};
+  const notes = (m.notes ?? []).map((row) => {
+    const next = { ...row };
+    const extra: Row = {};
+    for (const [col, fallback] of Object.entries(NOTE_EXTRA_COLUMNS)) {
+      if (col in next && next[col] !== fallback) extra[col] = next[col];
+      delete next[col];
+    }
+    if (isCustomColorValue(next.color)) {
+      extra.color = next.color;
+      next.color = null;
+    }
+    if (Object.keys(extra).length) extras[String(row.id)] = extra;
+    return next;
+  });
+  // An older version keeps the row it imported, so one can already be here.
+  const settings = (m.settings ?? []).filter((r) => r.key !== NOTE_EXTRAS_KEY);
+  if (Object.keys(extras).length) {
+    settings.push({
+      workspace_id: workspaceId,
+      key: NOTE_EXTRAS_KEY,
+      value: JSON.stringify(extras),
+    });
+  }
+  return { ...m, notes, settings };
+}
+
+/**
+ * Undo packNoteExtras. Bundles without the row pass through unchanged. Only
+ * known columns are taken from it, since they become column names in an INSERT.
+ */
+export function unpackNoteExtras(m: Manifest): Manifest {
+  const packed = m.settings?.find((r) => r.key === NOTE_EXTRAS_KEY);
+  if (!packed) return m;
+  const extras = new Map<string, Row>();
+  try {
+    const parsed: unknown = JSON.parse(String(packed.value));
+    for (const [id, extra] of Object.entries(parsed ?? {})) {
+      if (extra && typeof extra === "object") extras.set(id, extra as Row);
+    }
+  } catch {
+    // Unreadable styles shouldn't cost the user the notes themselves.
+  }
+  return {
+    ...m,
+    settings: m.settings.filter((r) => r.key !== NOTE_EXTRAS_KEY),
+    notes: (m.notes ?? []).map((row) => {
+      const extra = extras.get(String(row.id));
+      if (!extra) return row;
+      const next = { ...row };
+      for (const col of Object.keys(NOTE_EXTRA_COLUMNS)) {
+        if (typeof extra[col] === "string") next[col] = extra[col];
+      }
+      // A color on the row was picked in an older version since; it wins.
+      if (next.color == null && isCustomColorValue(extra.color)) {
+        next.color = extra.color;
+      }
+      return next;
+    }),
+  };
+}
+
 async function dumpAll(): Promise<Manifest> {
   const db = await getDb();
   const m: Manifest = {};
@@ -254,7 +334,9 @@ export async function exportBundle(
     throw new Error("a workspace export needs a workspace");
   }
   const manifest =
-    scope === "workspace" ? await dumpWorkspace(workspace!.id) : await dumpAll();
+    scope === "workspace"
+      ? packNoteExtras(await dumpWorkspace(workspace!.id), workspace!.id)
+      : packNoteExtras(await dumpAll(), null);
   const outPath = await save({
     defaultPath: exportFileName(scope, workspace?.name),
     filters: [{ name: "Hirameki bundle", extensions: ["json"] }],
@@ -294,7 +376,7 @@ async function applyAll(m: Manifest): Promise<void> {
   validateManifest(m);
   const db = await getDb();
   for (const t of WIPE_ORDER) await db.execute(`DELETE FROM ${t}`);
-  await insertAll(m);
+  await insertAll(unpackNoteExtras(m));
 }
 
 /**
@@ -304,7 +386,8 @@ async function applyAll(m: Manifest): Promise<void> {
 async function applyWorkspace(m: Manifest, legacy: boolean): Promise<string> {
   validateManifest(m);
   const existing = await listWorkspaces();
-  const remapped = remapIds(m);
+  // Before the ids change: the extras are keyed by the bundle's own note ids.
+  const remapped = remapIds(unpackNoteExtras(m));
 
   // A pre-workspaces bundle has no workspace row to carry its name, so invent
   // one around its boards.

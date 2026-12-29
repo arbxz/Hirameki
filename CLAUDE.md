@@ -45,6 +45,8 @@ Work is divided by capability, not just by layer. **Rust owns anything the WebVi
 
 A bundle carries a `version` and a `scope`, both `#[serde(default)]` so files written before they existed still parse. **`scope: "workspace"` is additive** — `remapIds` gives every row a fresh id and rewires the foreign keys (including the board id stored as the *value* of `board.activeId`), so the bundle lands as a new workspace without touching anything already here. Asset paths are deliberately *not* remapped: assets are keyed by relative path and restored to the same one, so two workspaces referencing one picture share a single file. **`scope: "all"` is the device-wide replace**, and is the only path that still wipes. A version-less bundle is treated as a workspace import, because its boards have no workspace to belong to and an old backup must not wipe a machine that has since grown several. Adding a table means updating `TABLE_COLUMNS`, `INSERT_ORDER` **and** `WIPE_ORDER`, or exports silently drop it and imports throw.
 
+**A new export must still import into older releases**, which refuse any column they don't know. A new `notes` column therefore also goes in `NOTE_EXTRA_COLUMNS` (`exportImport.ts`): `packNoteExtras` moves it, and custom note colors, into a `notes.extras` settings row that older versions carry but ignore, and `unpackNoteExtras` restores it. A new column on another table needs the same treatment.
+
 Tauri commands are registered in [src-tauri/src/lib.rs](src-tauri/src/lib.rs): `save_image`, `download_image`, `export_data`, `import_data`. Migrations are also registered there and run automatically on DB load.
 
 ### Data model & persistence
