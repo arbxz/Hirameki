@@ -65,8 +65,9 @@ app itself.
 - Tabs for as many boards as you like, each with a colour tag, its own saved
   pan and zoom, and an optional fixed background image or GIF. Drag a tab to
   reorder it.
-- Sticky notes with their own palette, frosted or solid backgrounds, and text
-  that scales with the canvas.
+- Sticky notes that take their colours from the theme, or any colour you pick,
+  with solid or frosted fills, two typefaces, alignment, and text that scales
+  with the canvas.
 
 **Everything else**
 - Undo and redo for every canvas action, with an undo button on the toast that

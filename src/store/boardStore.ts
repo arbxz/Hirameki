@@ -26,7 +26,7 @@ import {
   listNotes,
   updateNote as repoUpdateNote,
   type Note,
-  type NoteColorKey,
+  type NoteStylePatch,
 } from "../lib/notes";
 import { getSetting, setSetting } from "../lib/settings";
 import { toast } from "./toastStore";
@@ -218,11 +218,11 @@ interface BoardState {
     id: string,
     geom: { x: number; y: number; width: number; height: number },
   ) => void;
-  /** Change a note's color, glass flag, and/or font size (persisted immediately). */
-  setNoteStyle: (
-    id: string,
-    patch: { color?: NoteColorKey | null; glass?: boolean; fontSize?: number },
-  ) => void;
+  /**
+   * Change a note's look (persisted immediately). Pass a `mergeKey` for a
+   * control that streams values, like a color picker, so one drag is one undo.
+   */
+  setNoteStyle: (id: string, patch: NoteStylePatch, mergeKey?: string) => void;
   removeNote: (id: string) => Promise<void>;
   /** Raise a note above all other notes. */
   bringNoteToFront: (id: string) => void;
@@ -937,7 +937,7 @@ export const useBoardStore = create<BoardState>((set, get) => {
       }
     },
 
-    setNoteStyle(id, patch) {
+    setNoteStyle(id, patch, mergeKey) {
       const before = get().notes.find((n) => n.id === id);
       if (!before) return;
       const prior: typeof patch = {};
@@ -955,6 +955,7 @@ export const useBoardStore = create<BoardState>((set, get) => {
       write(patch);
       record({
         label: "Restyle note",
+        mergeKey,
         undo: () => write(prior),
         redo: () => write(patch),
       });

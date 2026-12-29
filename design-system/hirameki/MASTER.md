@@ -148,6 +148,17 @@ Grouped is dashed rather than a second hue — the drafting idiom for "annotatio
 thing" — which is how group membership and selection stay distinct without spending another
 colour.
 
+### Sticky notes
+
+A note is a sheet of the active theme, not a pasted-on colour. The six palette keys are **hues**
+(`NOTE_HUES`), mixed into `--surface-solid` for the card, header and rules, with `--text` as the
+ink, so one saved "yellow" is a warm dark card on Dark and tinted paper on Drafting. Every hue
+clears 4.5:1 on every preset; `notes.test.ts` checks it. A **custom** colour is painted exactly as
+picked and only its ink adapts (black or white, whichever reads better).
+
+The style panel is chrome: it sits beside the note, never over its text, and keeps one size on
+screen at any zoom.
+
 ## Motion
 
 **Colour only, 150ms `ease-out`**, on background, colour, border, outline, box-shadow and

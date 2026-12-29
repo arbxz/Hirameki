@@ -169,11 +169,17 @@ is released. `NoteView` also ends a gesture on `lostpointercapture` and on any m
 with no button held, as a backstop. The only cross-cutting touch is Canvas's
 `Selecto` `dragCondition`, which excludes `.sticky-note` so note interactions don't
 start a marquee. Styling/persistence live in [src/lib/notes.ts](src/lib/notes.ts):
-`color` is a fixed-palette key or `null` (= follow `--accent` via `color-mix`, so
-uncolored notes restyle with the theme); `glass` toggles a frosted background;
+`color` is a palette key, a custom `#rrggbb`, or `null` (the theme's plain sheet
+ruled in `--accent`). Palette keys are hues mixed into `--surface-solid`, so they
+restyle with the theme; only a custom color is painted as is, with a computed ink.
+`glass` toggles a frosted background; `font` (`sans`/`mono`) and `align` arrived in
+[008_note_type.sql](src-tauri/migrations/008_note_type.sql);
 `fontSize` is a per-note base text size set by the header A−/A+ stepper (walks the
 `NOTE_FONT_SIZES` ladder via `stepFontSize`). Note text is persisted **debounced**
-(per-note) so typing doesn't hammer the DB. New notes are created from the top-right
+(per-note) so typing doesn't hammer the DB. Color, fill, font and
+alignment are edited in [NoteStylePanel.tsx](src/components/NoteStylePanel.tsx), a
+child of the note (so it follows it) scaled by `1/zoom` (so it stays one size); the
+note root must therefore not clip its overflow. New notes are created from the top-right
 button ([SettingsPanel](src/components/SettingsPanel.tsx)) or the canvas right-click menu.
 
 **Zoom legibility** (in NoteView, purely visual — nothing persisted): body text
