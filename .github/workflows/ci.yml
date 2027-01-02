@@ -1,12 +1,12 @@
 name: CI
 
-# Lint, typecheck, and unit-test the front end on every push and pull request.
+# Lint, typecheck, and unit-test the front end.
 # This covers the React/TS side only (no Rust/Tauri build), so it stays fast and
 # runs on Linux; the signed desktop build lives in release.yml.
+# Runs on a release only: a pushed version tag. Branches, pull requests and main start
+# nothing, because GitHub Actions minutes are limited. Run the same checks locally first.
 on:
-  push:
-    branches: ["**"]
-  pull_request:
+  push: { tags: ['v[0-9]+.[0-9]+.[0-9]+'] }
   workflow_dispatch:
 
 jobs:

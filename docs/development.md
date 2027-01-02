@@ -52,8 +52,8 @@ pnpm lint            # ESLint (lint:fix to autofix)
 pnpm test            # Vitest, single run (test:watch while working)
 ```
 
-CI ([`ci.yml`](../.github/workflows/ci.yml)) runs all three on every push and
-pull request. It does not build the Rust side; for that, run `cargo check` or
+CI ([`ci.yml`](../.github/workflows/ci.yml)) runs all three only when a
+version tag is pushed, so run them yourself before a merge. It does not build the Rust side; for that, run `cargo check` or
 `cargo clippy` from `src-tauri/`.
 
 Tests live beside their subject as `*.test.ts` and cover pure front-end logic —
