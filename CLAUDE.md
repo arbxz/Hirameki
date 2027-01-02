@@ -22,7 +22,7 @@ pnpm typecheck       # tsc --noEmit
 pnpm test            # Vitest, run once (test:watch for watch mode)
 ```
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `lint` + `typecheck` + `test` on every push and PR (front end only, no Rust build). Rust side: `cargo build` / `cargo clippy` from `src-tauri/`.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `lint` + `typecheck` + `test` on a release only, when a version tag is pushed (front end only, no Rust build). Rust side: `cargo build` / `cargo clippy` from `src-tauri/`.
 
 ### Tests & lint
 
